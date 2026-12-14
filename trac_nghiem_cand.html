@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Công An Nhân Dân — Trắc Nghiệm</title>
+<style>
+  :root {
+    --bg-0: #060d0a;
+    --bg-1: #0c1b15;
+    --panel: rgba(12, 29, 22, 0.84);
+    --panel-alt: rgba(19, 44, 34, 0.72);
+    --line: rgba(234, 179, 8, 0.24);
+    --line-strong: rgba(234, 179, 8, 0.65);
+    --crimson: #b91c1c;
+    --gold: #eab308;
+    --gold-bright: #fef08a;
+    --emerald: #22c55e;
+    --danger: #ef4444;
+    --ink: #f1f5f9;
+    --ink-dim: #9fb3aa;
+    --deck-scale: 1;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 80% 55% at 50% 0%, rgba(28, 78, 58, 0.45), transparent 70%),
+      radial-gradient(ellipse 65% 45% at 50% 100%, rgba(153, 27, 27, 0.16), transparent 70%),
+      var(--bg-0);
+    color: var(--ink);
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1800px;
+    padding: clamp(8px, 1.6vh, 18px);
+  }
+
+  .horizon-floor {
+    position: fixed;
+    left: -25%;
+    right: -25%;
+    bottom: -35%;
+    height: 75vh;
+    background:
+      repeating-linear-gradient(90deg, rgba(234, 179, 8, 0.05) 0 1px, transparent 1px 72px),
+      repeating-linear-gradient(0deg, rgba(234, 179, 8, 0.05) 0 1px, transparent 1px 72px);
+    transform: rotateX(68deg);
+    transform-origin: top center;
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 45%, rgba(0,0,0,0.9) 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0,0,0,0.65) 45%, rgba(0,0,0,0.9) 100%);
+    animation: floorDrift 26s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  @keyframes floorDrift {
+    from { background-position: 0 0, 0 0; }
+    to { background-position: 0 72px, 0 72px; }
+  }
+
+  .ambient-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+    animation: orbBreathe 9s ease-in-out infinite alternate;
+  }
+
+  .orb-left {
+    width: 340px;
+    height: 340px;
+    left: -80px;
+    top: 15%;
+    background: rgba(22, 101, 52, 0.22);
+  }
+
+  .orb-right {
+    width: 320px;
+    height: 320px;
+    right: -80px;
+    bottom: 12%;
+    background: rgba(185, 28, 28, 0.16);
+    animation-delay: -4s;
+  }
+
+  @keyframes orbBreathe {
+    from { transform: translateY(0) scale(1); opacity: 0.7; }
+    to { transform: translateY(-18px) scale(1.08); opacity: 1; }
+  }
+
+  #fireworksCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 60;
+  }
+
+  .stage-clamp {
+    width: min(96vw, 1020px);
+    max-height: calc(100vh - clamp(16px, 3.2vh, 36px));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  .deck-pivot {
+    width: 100%;
+    transform: scale(var(--deck-scale));
+    transform-origin: center center;
+    transform-style: preserve-3d;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .command-deck {
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: clamp(12px, 2vh, 22px) clamp(16px, 2.5vw, 26px);
+    box-shadow:
+      0 24px 55px rgba(0, 0, 0, 0.65),
+      0 6px 0 #050c09,
+      inset 0 1px 0 rgba(254, 240, 138, 0.14);
+    position: relative;
+    transform-style: preserve-3d;
+  }
+
+  .command-deck::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 28px;
+    width: 130px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--crimson), var(--gold));
+    border-radius: 0 0 4px 4px;
+  }
+
+  .hud-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: clamp(8px, 1.3vh, 12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    margin-bottom: clamp(10px, 1.5vh, 16px);
+    flex-wrap: wrap;
+    transform: translateZ(12px);
+  }
+
+  .identity-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .shield-badge {
+    width: clamp(34px, 4.4vh, 44px);
+    height: clamp(34px, 4.4vh, 44px);
+    flex-shrink: 0;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+  }
+
+  .identity-text .eyebrow {
+    font-size: clamp(0.76rem, 1.28vh, 0.88rem);
+    text-transform: uppercase;
+    letter-spacing: 0.9px;
+    color: var(--gold);
+    font-weight: 700;
+  }
+
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .scale-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(6, 14, 11, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    color: var(--ink-dim);
+  }
+
+  .scale-box input[type="range"] {
+    width: 68px;
+    accent-color: var(--gold);
+    cursor: pointer;
+    height: 4px;
+  }
+
+  .fit-btn {
+    background: rgba(234, 179, 8, 0.14);
+    border: 1px solid rgba(234, 179, 8, 0.35);
+    color: var(--gold-bright);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .fit-btn:hover {
+    background: rgba(234, 179, 8, 0.28);
+  }
+
+  .meter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(185, 28, 28, 0.22);
+    border: 1px solid rgba(234, 179, 8, 0.35);
+    border-radius: 999px;
+    padding: 4px 13px;
+    font-size: clamp(0.76rem, 1.3vh, 0.86rem);
+    font-weight: 600;
+  }
+
+  .meter-pill strong {
+    color: var(--gold-bright);
+  }
+
+  .node-strip {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 6px;
+    margin-bottom: clamp(10px, 1.5vh, 16px);
+  }
+
+  .node-seg {
+    height: clamp(5px, 0.75vh, 7px);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    transition: background 0.25s ease, transform 0.25s ease;
+  }
+
+  .node-seg.current {
+    background: var(--gold);
+    transform: scaleY(1.25);
+  }
+
+  .node-seg.done-right {
+    background: var(--emerald);
+  }
+
+  .node-seg.done-wrong {
+    background: var(--danger);
+  }
+
+  .view-panel {
+    display: none;
+  }
+
+  .view-panel.active {
+    display: block;
+    animation: panelIn 0.28s ease;
+  }
+
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-center {
+    text-align: center;
+    padding: clamp(18px, 4vh, 36px) clamp(8px, 2vw, 18px);
+  }
+
+  .hero-center h1 {
+    font-size: clamp(1.35rem, 2.8vh, 1.85rem);
+    line-height: 1.3;
+    color: var(--gold-bright);
+    text-transform: uppercase;
+    margin-bottom: clamp(14px, 2.4vh, 22px);
+  }
+
+  .prompt-card {
+    background: linear-gradient(135deg, rgba(24, 58, 45, 0.65), rgba(9, 22, 17, 0.85));
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--gold);
+    border-radius: 14px;
+    padding: clamp(10px, 1.6vh, 16px) clamp(14px, 2vw, 20px);
+    margin-bottom: clamp(10px, 1.5vh, 14px);
+    transform: translateZ(14px);
+  }
+
+  .prompt-tag {
+    font-size: clamp(0.7rem, 1.18vh, 0.78rem);
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 4px;
+  }
+
+  .prompt-text {
+    font-size: clamp(0.92rem, 1.72vh, 1.06rem);
+    font-weight: 600;
+    line-height: 1.44;
+    color: #ffffff;
+  }
+
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: clamp(8px, 1.2vh, 11px);
+  }
+
+  .tile-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    text-align: left;
+    width: 100%;
+    background: var(--panel-alt);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 12px;
+    padding: clamp(9px, 1.35vh, 13px) clamp(12px, 1.6vw, 15px);
+    color: var(--ink);
+    font-size: clamp(0.82rem, 1.48vh, 0.94rem);
+    line-height: 1.38;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(4, 11, 8, 0.85);
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+
+  .tile-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    background: rgba(29, 72, 55, 0.86);
+  }
+
+  .tile-btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .tile-key {
+    flex-shrink: 0;
+    width: clamp(24px, 2.9vh, 28px);
+    height: clamp(24px, 2.9vh, 28px);
+    border-radius: 7px;
+    background: rgba(234, 179, 8, 0.14);
+    border: 1px solid rgba(234, 179, 8, 0.38);
+    color: var(--gold-bright);
+    font-weight: 800;
+    font-size: clamp(0.76rem, 1.3vh, 0.86rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 1px;
+  }
+
+  .tile-btn.correct {
+    background: rgba(21, 128, 61, 0.42);
+    border-color: var(--emerald);
+    box-shadow: 0 3px 0 #052e16;
+  }
+
+  .tile-btn.correct .tile-key {
+    background: var(--emerald);
+    color: #052e16;
+    border-color: #86efac;
+  }
+
+  .tile-btn.wrong {
+    background: rgba(153, 27, 27, 0.48);
+    border-color: var(--danger);
+    box-shadow: 0 3px 0 #450a0a;
+  }
+
+  .tile-btn.wrong .tile-key {
+    background: var(--danger);
+    color: #fff;
+    border-color: #fca5a5;
+  }
+
+  .tile-btn:disabled {
+    cursor: default;
+  }
+
+  .footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: clamp(10px, 1.5vh, 14px);
+    min-height: clamp(38px, 4.8vh, 44px);
+  }
+
+  .note-box {
+    flex: 1;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: clamp(0.78rem, 1.35vh, 0.88rem);
+    line-height: 1.35;
+    display: none;
+  }
+
+  .note-box.show {
+    display: block;
+    animation: panelIn 0.22s ease;
+  }
+
+  .note-box.ok {
+    background: rgba(20, 83, 45, 0.62);
+    border-left: 3px solid var(--emerald);
+    color: #dcfce7;
+  }
+
+  .note-box.bad {
+    background: rgba(127, 29, 29, 0.62);
+    border-left: 3px solid var(--danger);
+    color: #fee2e2;
+  }
+
+  .action-btn {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #ca8a04, #a16207);
+    color: #fff;
+    font-weight: 700;
+    font-size: clamp(0.84rem, 1.45vh, 0.95rem);
+    padding: clamp(8px, 1.2vh, 11px) clamp(18px, 2.2vw, 24px);
+    border: 1px solid rgba(254, 240, 138, 0.55);
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #713f12;
+    transition: transform 0.15s ease, background 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .action-btn:hover {
+    background: linear-gradient(135deg, #eab308, #ca8a04);
+    transform: translateY(-1px);
+  }
+
+  .action-btn:active {
+    transform: translateY(1px);
+  }
+
+  .action-btn.hidden {
+    display: none;
+  }
+
+  .summary-layout {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: clamp(16px, 2.6vw, 28px);
+    align-items: center;
+    padding: clamp(8px, 1.8vh, 16px) 0;
+  }
+
+  .hex-score {
+    width: clamp(110px, 15.5vh, 140px);
+    height: clamp(110px, 15.5vh, 140px);
+    border-radius: 24px;
+    background: linear-gradient(145deg, rgba(185, 28, 28, 0.85), rgba(127, 29, 29, 0.95));
+    border: 2px solid var(--gold-bright);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+    transform: rotate(-3deg);
+  }
+
+  .hex-score .num {
+    font-size: clamp(1.7rem, 3.2vh, 2.25rem);
+    font-weight: 800;
+    color: var(--gold-bright);
+    line-height: 1;
+  }
+
+  .hex-score .pct {
+    font-size: clamp(0.74rem, 1.25vh, 0.84rem);
+    color: #fef08a;
+    margin-top: 5px;
+    font-weight: 600;
+  }
+
+  .summary-content h2 {
+    font-size: clamp(1.2rem, 2.3vh, 1.55rem);
+    color: var(--gold-bright);
+    margin-bottom: 8px;
+  }
+
+  .summary-content p {
+    color: var(--ink-dim);
+    font-size: clamp(0.86rem, 1.5vh, 0.98rem);
+    line-height: 1.55;
+    margin-bottom: clamp(12px, 2vh, 18px);
+  }
+
+  @media (max-width: 760px) {
+    .matrix-grid {
+      grid-template-columns: 1fr;
+    }
+    .summary-layout {
+      grid-template-columns: 1fr;
+      text-align: center;
+      justify-items: center;
+    }
+  }
+
+  @media (max-height: 620px) {
+    .scale-box {
+      display: none;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div class="ambient-orb orb-left"></div>
+  <div class="ambient-orb orb-right"></div>
+  <div class="horizon-floor"></div>
+  <canvas id="fireworksCanvas"></canvas>
+
+  <div class="stage-clamp">
+    <div class="deck-pivot" id="deckPivot">
+      <div class="command-deck">
+
+        <div class="hud-header">
+          <div class="identity-cluster">
+            <svg class="shield-badge" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="sGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#dc2626"/>
+                  <stop offset="100%" stop-color="#7f1d1d"/>
+                </linearGradient>
+                <linearGradient id="gGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fef08a"/>
+                  <stop offset="100%" stop-color="#ca8a04"/>
+                </linearGradient>
+              </defs>
+              <path d="M60 12 L100 28 V58 C100 84 82 101 60 110 C38 101 20 84 20 58 V28 L60 12 Z"
+                    fill="url(#sGrad)" stroke="url(#gGrad)" stroke-width="5"/>
+              <path d="M60 21 L91 34 V57 C91 77 77 91 60 99 C43 91 29 77 29 57 V34 L60 21 Z"
+                    fill="#102b20" stroke="url(#gGrad)" stroke-width="1.5"/>
+              <polygon points="60,32 66.5,49.5 85.5,50 70.2,61.5 75.8,79.5 60,68.8 44.2,79.5 49.8,61.5 34.5,50 53.5,49.5"
+                       fill="url(#gGrad)"/>
+            </svg>
+            <div class="identity-text">
+              <div class="eyebrow"></div>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <div class="scale-box" title="Tùy chỉnh độ vừa khung màn hình">
+              <span>Khung</span>
+              <input type="range" id="scaleRange" min="75" max="115" value="100">
+              <span id="scaleLabel">100%</span>
+              <button type="button" class="fit-btn" id="fitBtn">Auto</button>
+            </div>
+
+            <div class="meter-pill" id="meterPill" style="visibility: hidden;">
+              <span>Câu hỏi <strong id="idxLabel">1/10</strong></span>
+              <span>Điểm <strong id="ptsLabel">0</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="node-strip" id="nodeStrip" style="visibility: hidden;"></div>
+
+        <!-- MÀN HÌNH BAN ĐẦU -->
+        <div class="view-panel active" id="startView">
+          <div class="hero-center">
+            <h1>TỔ CHỨC CÔNG AN NHÂN DÂN VIỆT NAM</h1>
+            <button type="button" class="action-btn" id="beginBtn">
+              Bắt đầu <span>➔</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MÀN HÌNH CÂU HỎI -->
+        <div class="view-panel" id="quizView">
+          <div class="prompt-card">
+            <div class="prompt-tag" id="promptTag">Câu 01 / 10</div>
+            <div class="prompt-text" id="promptText"></div>
+          </div>
+
+          <div class="matrix-grid" id="matrixGrid"></div>
+
+          <div class="footer-bar">
+            <div class="note-box" id="noteBox"></div>
+            <button type="button" class="action-btn hidden" id="advanceBtn">
+              Câu tiếp theo <span>➔</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MÀN HÌNH TỔNG KẾT -->
+        <div class="view-panel" id="endView">
+          <div class="summary-layout">
+            <div class="hex-score">
+              <div class="num" id="endScore">10/10</div>
+              <div class="pct" id="endPct">100%</div>
+            </div>
+            <div class="summary-content">
+              <h2 id="endHeading">Chúc Mừng Hoàn Thành!</h2>
+              <p id="endDesc"></p>
+              <button type="button" class="action-btn" id="againBtn">
+                ↻ Làm lại
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+  const bank = [
+    {
+      q: 'Ngày truyền thống của lực lượng Công an nhân dân Việt Nam và "Ngày hội toàn dân bảo vệ an ninh Tổ quốc" là ngày nào?',
+      options: ['Ngày 02/9', 'Ngày 22/12', 'Ngày 19/8', 'Ngày 30/4'],
+      ans: 2,
+      note: 'Ngày 19/8 gắn với thắng lợi Tổng khởi nghĩa Cách mạng Tháng Tám tại Hà Nội (19/8/1945) và là Ngày truyền thống CAND.'
+    },
+    {
+      q: 'Lực lượng Công an nhân dân Việt Nam được đặt dưới sự lãnh đạo tuyệt đối, trực tiếp về mọi mặt của tổ chức nào?',
+      options: ['Đảng Cộng sản Việt Nam', 'Quốc hội', 'Chính phủ', 'Mặt trận Tổ quốc Việt Nam'],
+      ans: 0,
+      note: 'CAND Việt Nam đặt dưới sự lãnh đạo tuyệt đối, trực tiếp về mọi mặt của Đảng Cộng sản Việt Nam.'
+    },
+    {
+      q: 'Cơ quan cao nhất trong hệ thống tổ chức của Công an nhân dân Việt Nam là cơ quan nào?',
+      options: ['Tổng cục An ninh', 'Bộ Công an', 'Tổng cục Cảnh sát', 'Văn phòng Chính phủ'],
+      ans: 1,
+      note: 'Bộ Công an là cơ quan cao nhất trong hệ thống tổ chức của Công an nhân dân Việt Nam.'
+    },
+    {
+      q: 'Theo Luật Công an nhân dân hiện hành, lực lượng Công an nhân dân gồm hai lực lượng nòng cốt nào?',
+      options: [
+        'Lực lượng An ninh nhân dân và lực lượng Cảnh sát nhân dân',
+        'Lực lượng Công an chính quy và lực lượng Công an xã bán chuyên trách',
+        'Lực lượng Tình báo và lực lượng Cơ động',
+        'Lực lượng Công an trung ương và Công an địa phương'
+      ],
+      ans: 0,
+      note: 'Hai lực lượng nòng cốt của CAND gồm An ninh nhân dân và Cảnh sát nhân dân.'
+    },
+    {
+      q: 'Độ tuổi gọi công dân thực hiện nghĩa vụ tham gia Công an nhân dân trong thời bình là bao nhiêu?',
+      options: [
+        'Từ đủ 17 đến hết 25 tuổi',
+        'Từ đủ 18 đến hết 25 tuổi',
+        'Từ đủ 18 đến hết 30 tuổi',
+        'Từ đủ 20 đến hết 27 tuổi'
+      ],
+      ans: 1,
+      note: 'Độ tuổi gọi thực hiện nghĩa vụ tham gia CAND trong thời bình là từ đủ 18 đến hết 25 tuổi (trình độ CĐ, ĐH đến hết 27 tuổi).'
+    },
+    {
+      q: 'Văn bản pháp luật nào quy định trực tiếp và đầy đủ nhất về vị trí, chức năng, nhiệm vụ và tổ chức của Công an nhân dân hiện nay?',
+      options: ['Luật Quốc phòng', 'Luật Nghĩa vụ quân sự', 'Luật Công an nhân dân', 'Luật An ninh quốc gia'],
+      ans: 2,
+      note: 'Luật Công an nhân dân quy định trực tiếp và đầy đủ nhất về vị trí, chức năng, nhiệm vụ và tổ chức của CAND.'
+    },
+    {
+      q: 'Lực lượng Công an nhân dân Việt Nam chính thức ra đời gắn liền với sự kiện lịch sử nào?',
+      options: [
+        'Thành lập Đảng Cộng sản Việt Nam (03/02/1930)',
+        'Tổng khởi nghĩa Cách mạng Tháng Tám thắng lợi tại Hà Nội (19/8/1945)',
+        'Ngày Quốc khánh nước Việt Nam Dân chủ Cộng hòa (02/9/1945)',
+        'Chiến thắng Điện Biên Phủ (07/5/1954)'
+      ],
+      ans: 1,
+      note: 'CAND chính thức ra đời gắn liền với Tổng khởi nghĩa Cách mạng Tháng Tám thắng lợi tại Hà Nội ngày 19/8/1945.'
+    },
+    {
+      q: 'Trong những ngày đầu Cách mạng Tháng Tám năm 1945, tổ chức đầu tiên của Công an nhân dân ở Bắc Bộ, Trung Bộ và Nam Bộ lần lượt có tên gọi là gì?',
+      options: [
+        'Ty Công an (Bắc Bộ), Nha Công an (Trung Bộ), Sở Cảnh sát (Nam Bộ)',
+        'Đội Tự vệ (Bắc Bộ), Đội Trinh sát (Trung Bộ), Đội Bảo vệ (Nam Bộ)',
+        'Việt Nam Công an vụ ở cả ba miền',
+        'Sở Liêm phóng (Bắc Bộ), Sở Trinh sát (Trung Bộ), Quốc gia tự vệ cuộc (Nam Bộ)'
+      ],
+      ans: 3,
+      note: 'Ba miền lần lượt là: Sở Liêm phóng (Bắc Bộ), Sở Trinh sát (Trung Bộ) và Quốc gia tự vệ cuộc (Nam Bộ).'
+    },
+    {
+      q: 'Ngày 21/02/1946, Chủ tịch Hồ Chí Minh ký Sắc lệnh số 23/SL hợp nhất các Sở Cảnh sát và Sở Liêm phóng toàn quốc thành cơ quan nào?',
+      options: ['Bộ Công an', 'Việt Nam Công an vụ', 'Nha Công an Trung ương', 'Tổng cục Cảnh sát và Liêm phóng'],
+      ans: 1,
+      note: 'Sắc lệnh số 23/SL ngày 21/02/1946 hợp nhất các Sở Cảnh sát và Sở Liêm phóng toàn quốc thành Việt Nam Công an vụ.'
+    },
+    {
+      q: 'Nhận định nào sau đây là không chính xác khi nói về lực lượng CAND Việt Nam?',
+      options: [
+        'Giai đoạn 1946 – 1954 ghi nhận mốc hợp nhất thành Việt Nam Công an vụ (1946) và sau đó phát triển thành Bộ Công an (1953) — gắn với việc Hội đồng Chính phủ đổi Thứ bộ Công an thành Bộ Công an vào ngày 27–29/8/1953',
+        'Trong hệ thống các cục nghiệp vụ trực thuộc Bộ Công an theo slide, khối An ninh có 9 cục từ A01 đến A09, khối Tình báo có 5 cục từ B01 đến B05, còn khối Cảnh sát gồm 10 cục đánh số từ C01 đến C11 nhưng khuyết mã C09',
+        'Theo số liệu nhân sự và mạng lưới đơn vị trong slide, lực lượng Công an xã chính quy có hơn 54.000 cán bộ, chiến sĩ, mạng lưới gồm 34 Công an cấp tỉnh và 3.319 Công an cấp xã, còn tổng quân số CAND được liệt kê cụ thể là 250.000 người',
+        'Để đáp ứng yêu cầu "bảo vệ an ninh quốc gia", Bộ trưởng Bộ Công an có thẩm quyền quyết định thành lập đồn, trạm công an và đơn vị độc lập bố trí tại những địa bàn cần thiết'
+      ],
+      ans: 2,
+      note: 'Ý thứ 3 không chính xác: theo slide, tổng quân số thuộc diện bí mật nhà nước và chỉ ước tính khoảng 250.000 – 350.000 người.'
+    }
+  ];
+
+  let pos = 0;
+  let pts = 0;
+  let locked = false;
+  let results = Array(bank.length).fill(null);
+  let scaleVal = 1;
+  let rx = 0;
+  let ry = 0;
+
+  const startView = document.getElementById('startView');
+  const quizView = document.getElementById('quizView');
+  const endView = document.getElementById('endView');
+  const meterPill = document.getElementById('meterPill');
+  const nodeStrip = document.getElementById('nodeStrip');
+  const idxLabel = document.getElementById('idxLabel');
+  const ptsLabel = document.getElementById('ptsLabel');
+  const promptTag = document.getElementById('promptTag');
+  const promptText = document.getElementById('promptText');
+  const matrixGrid = document.getElementById('matrixGrid');
+  const noteBox = document.getElementById('noteBox');
+  const advanceBtn = document.getElementById('advanceBtn');
+  const deckPivot = document.getElementById('deckPivot');
+  const scaleRange = document.getElementById('scaleRange');
+  const scaleLabel = document.getElementById('scaleLabel');
+  const fitBtn = document.getElementById('fitBtn');
+
+  for (let i = 0; i < bank.length; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'node-seg';
+    nodeStrip.appendChild(seg);
+  }
+  const segs = Array.from(nodeStrip.children);
+
+  function refreshNodes() {
+    segs.forEach((seg, idx) => {
+      seg.className = 'node-seg';
+      if (results[idx] === true) seg.classList.add('done-right');
+      else if (results[idx] === false) seg.classList.add('done-wrong');
+      if (idx === pos && quizView.classList.contains('active')) {
+        seg.classList.add('current');
+      }
+    });
+  }
+
+  function applyDeck() {
+    deckPivot.style.transform = `scale(${scaleVal}) rotateY(${ry}deg) rotateX(${rx}deg)`;
+  }
+
+  function autoFit() {
+    const rawH = deckPivot.getBoundingClientRect().height / scaleVal;
+    const maxH = window.innerHeight - 32;
+    let nextScale = Math.min(1, maxH / Math.max(rawH, 1));
+    nextScale = Math.max(0.72, Math.min(1.05, Number(nextScale.toFixed(2))));
+    scaleVal = nextScale;
+    const pct = Math.round(scaleVal * 100);
+    scaleRange.value = pct;
+    scaleLabel.textContent = `${pct}%`;
+    applyDeck();
+  }
+
+  scaleRange.addEventListener('input', (e) => {
+    const v = Number(e.target.value);
+    scaleVal = v / 100;
+    scaleLabel.textContent = `${v}%`;
+    applyDeck();
+  });
+
+  fitBtn.addEventListener('click', autoFit);
+  window.addEventListener('resize', autoFit);
+
+  document.addEventListener('mousemove', (e) => {
+    if (window.innerWidth < 800) return;
+    const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+    const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+    ry = Number((nx * 1.5).toFixed(2));
+    rx = Number((-ny * 1.2).toFixed(2));
+    applyDeck();
+  });
+
+  document.addEventListener('mouseleave', () => {
+    rx = 0;
+    ry = 0;
+    applyDeck();
+  });
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function beep(mode) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (mode === 'ok') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.setValueAtTime(880, now + 0.08);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    } else if (mode === 'bad') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(165, now + 0.2);
+      gain.gain.setValueAtTime(0.07, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    } else if (mode === 'done') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.connect(g);
+        g.connect(audioCtx.destination);
+        o.frequency.setValueAtTime(f, now + i * 0.1);
+        g.gain.setValueAtTime(0.09, now + i * 0.1);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.36);
+        o.start(now + i * 0.1);
+        o.stop(now + i * 0.1 + 0.36);
+      });
+    }
+  }
+
+  function switchView(panel) {
+    [startView, quizView, endView].forEach(p => p.classList.remove('active'));
+    panel.classList.add('active');
+    refreshNodes();
+    requestAnimationFrame(autoFit);
+  }
+
+  function resetToHome() {
+    pos = 0;
+    pts = 0;
+    locked = false;
+    results = Array(bank.length).fill(null);
+    stopFireworks();
+    meterPill.style.visibility = 'hidden';
+    nodeStrip.style.visibility = 'hidden';
+    switchView(startView);
+  }
+
+  function beginSession() {
+    pos = 0;
+    pts = 0;
+    results = Array(bank.length).fill(null);
+    stopFireworks();
+    meterPill.style.visibility = 'visible';
+    nodeStrip.style.visibility = 'visible';
+    switchView(quizView);
+    drawQuestion();
+  }
+
+  function drawQuestion() {
+    locked = false;
+    const item = bank[pos];
+    const keys = ['A', 'B', 'C', 'D'];
+
+    idxLabel.textContent = `${pos + 1}/${bank.length}`;
+    ptsLabel.textContent = pts;
+    promptTag.textContent = `Câu ${String(pos + 1).padStart(2, '0')} / ${bank.length}`;
+    promptText.textContent = item.q;
+
+    noteBox.className = 'note-box';
+    noteBox.innerHTML = '';
+    advanceBtn.classList.add('hidden');
+    advanceBtn.innerHTML = pos === bank.length - 1
+      ? 'Kết quả <span>★</span>'
+      : 'Câu tiếp theo <span>➔</span>';
+
+    matrixGrid.innerHTML = '';
+    item.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tile-btn';
+      btn.innerHTML = `<span class="tile-key">${keys[i]}</span><span>${opt}</span>`;
+      btn.addEventListener('click', () => pickOption(i, btn));
+      matrixGrid.appendChild(btn);
+    });
+
+    refreshNodes();
+    requestAnimationFrame(autoFit);
+  }
+
+  function pickOption(i, btn) {
+    if (locked) return;
+    locked = true;
+
+    const item = bank[pos];
+    const tiles = matrixGrid.querySelectorAll('.tile-btn');
+    tiles.forEach(t => t.disabled = true);
+    const keys = ['A', 'B', 'C', 'D'];
+
+    if (i === item.ans) {
+      pts++;
+      ptsLabel.textContent = pts;
+      results[pos] = true;
+      btn.classList.add('correct');
+      beep('ok');
+      noteBox.className = 'note-box show ok';
+      noteBox.innerHTML = `<strong>Chính xác:</strong> ${item.note}`;
+    } else {
+      results[pos] = false;
+      btn.classList.add('wrong');
+      tiles[item.ans].classList.add('correct');
+      beep('bad');
+      noteBox.className = 'note-box show bad';
+      noteBox.innerHTML = `<strong>Đáp án đúng là ${keys[item.ans]}:</strong> ${item.note}`;
+    }
+
+    refreshNodes();
+    advanceBtn.classList.remove('hidden');
+  }
+
+  function showSummary() {
+    switchView(endView);
+    beep('done');
+    startFireworks();
+
+    const pct = Math.round((pts / bank.length) * 100);
+    document.getElementById('endScore').textContent = `${pts}/${bank.length}`;
+    document.getElementById('endPct').textContent = `${pct}%`;
+
+    const heading = document.getElementById('endHeading');
+    const desc = document.getElementById('endDesc');
+
+    if (pts === 10) {
+      heading.textContent = 'Hoàn Thành Tuyệt Đối!';
+      desc.textContent = 'Bạn đã trả lời đúng cả 10/10 câu hỏi về tổ chức Công an nhân dân Việt Nam.';
+    } else if (pts >= 7) {
+      heading.textContent = 'Chúc Mừng Hoàn Thành Tốt!';
+      desc.textContent = `Bạn đạt ${pts}/${bank.length} câu đúng (${pct}%).`;
+    } else {
+      heading.textContent = 'Đã Hoàn Thành Lượt Làm Bài';
+      desc.textContent = `Bạn đạt ${pts}/${bank.length} câu đúng (${pct}%).`;
+    }
+  }
+
+  document.getElementById('beginBtn').addEventListener('click', beginSession);
+  document.getElementById('againBtn').addEventListener('click', resetToHome);
+  advanceBtn.addEventListener('click', () => {
+    if (pos < bank.length - 1) {
+      pos++;
+      drawQuestion();
+    } else {
+      showSummary();
+    }
+  });
+
+  const canvas = document.getElementById('fireworksCanvas');
+  const fctx = canvas.getContext('2d');
+  let shells = [];
+  let dots = [];
+  let rafId = null;
+  let spawnTimer = null;
+
+  function sizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', sizeCanvas);
+  sizeCanvas();
+
+  const palette = ['#fef08a', '#eab308', '#ef4444', '#4ade80', '#38bdf8'];
+
+  class Shell {
+    constructor() {
+      this.x = Math.random() * canvas.width * 0.72 + canvas.width * 0.14;
+      this.y = canvas.height;
+      this.goalY = Math.random() * (canvas.height * 0.34) + canvas.height * 0.12;
+      this.vy = Math.random() * 2.2 + 6.4;
+      this.color = palette[Math.floor(Math.random() * palette.length)];
+      this.done = false;
+    }
+    step() {
+      this.y -= this.vy;
+      this.vy *= 0.986;
+      if (this.y <= this.goalY || this.vy <= 2.2) {
+        this.done = true;
+        for (let k = 0; k < 44; k++) dots.push(new Dot(this.x, this.y, this.color));
+      }
+    }
+    paint() {
+      fctx.beginPath();
+      fctx.arc(this.x, this.y, 2.5, 0, Math.PI * 2);
+      fctx.fillStyle = this.color;
+      fctx.fill();
+    }
+  }
+
+  class Dot {
+    constructor(x, y, color) {
+      this.x = x;
+      this.y = y;
+      const a = Math.random() * Math.PI * 2;
+      const sp = Math.random() * 4.6 + 1.2;
+      this.vx = Math.cos(a) * sp;
+      this.vy = Math.sin(a) * sp;
+      this.life = 1;
+      this.fade = Math.random() * 0.018 + 0.013;
+      this.color = color;
+      this.r = Math.random() * 2.2 + 1;
+    }
+    step() {
+      this.vx *= 0.96;
+      this.vy *= 0.96;
+      this.vy += 0.06;
+      this.x += this.vx;
+      this.y += this.vy;
+      this.life -= this.fade;
+    }
+    paint() {
+      fctx.save();
+      fctx.globalAlpha = Math.max(this.life, 0);
+      fctx.beginPath();
+      fctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+      fctx.fillStyle = this.color;
+      fctx.fill();
+      fctx.restore();
+    }
+  }
+
+  function loopFireworks() {
+    fctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (let i = shells.length - 1; i >= 0; i--) {
+      shells[i].step();
+      shells[i].paint();
+      if (shells[i].done) shells.splice(i, 1);
+    }
+    for (let i = dots.length - 1; i >= 0; i--) {
+      dots[i].step();
+      dots[i].paint();
+      if (dots[i].life <= 0) dots.splice(i, 1);
+    }
+    rafId = requestAnimationFrame(loopFireworks);
+  }
+
+  function startFireworks() {
+    stopFireworks();
+    shells.push(new Shell());
+    setTimeout(() => shells.push(new Shell()), 280);
+    spawnTimer = setInterval(() => shells.push(new Shell()), 850);
+    loopFireworks();
+  }
+
+  function stopFireworks() {
+    if (spawnTimer) clearInterval(spawnTimer);
+    if (rafId) cancelAnimationFrame(rafId);
+    shells = [];
+    dots = [];
+    fctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  autoFit();
+</script>
+</body>
+</html>
